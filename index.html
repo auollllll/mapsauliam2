@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Peta</title>
+    
+    <!-- Memuat Leaflet CSS untuk peta -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Memuat Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Menghubungkan ke file CSS eksternal -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Kontainer utama aplikasi -->
+    <div class="app-container">
+        <!-- Tombol Toggle Menu (untuk mobile) -->
+        <button id="menuToggle" class="menu-toggle">
+            <i class="fas fa-bars"></i>
+        </button>
+        
+        <!-- Sidebar Kiri -->
+        <div id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-map-marked-alt"></i> Peta</h2>
+            </div>
+            <div class="sidebar-content">
+                <div class="traffic-info">
+                    <h3><i class="fas fa-traffic-light"></i> Kemacetan</h3>
+                    <div class="traffic-status">
+                        <div class="traffic-item">
+                            <span class="traffic-color traffic-smooth"></span>
+                            <span>Lancar</span>
+                        </div>
+                        <div class="traffic-item">
+                            <span class="traffic-color traffic-moderate"></span>
+                            <span>Sedang</span>
+                        </div>
+                        <div class="traffic-item">
+                            <span class="traffic-color traffic-heavy"></span>
+                            <span>Padat</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="locationInput" class="search-input" placeholder="Cari lokasi...">
+                    <button id="searchBtn" class="search-button">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="menu-items">
+                    <div class="menu-item" data-menu="peta">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <span>Peta</span>
+                    </div>
+                    <div class="menu-item" data-menu="lapisan">
+                        <i class="fas fa-layer-group"></i>
+                        <span>Lapisan</span>
+                    </div>
+                    <div class="menu-item" data-menu="tersimpan">
+                        <i class="fas fa-bookmark"></i>
+                        <span>Tersimpan</span>
+                    </div>
+                    <div class="menu-item" data-menu="bagikan">
+                        <i class="fas fa-share-alt"></i>
+                        <span>Bagikan</span>
+                    </div>
+                    <div class="menu-item" data-menu="pengaturan">
+                        <i class="fas fa-cog"></i>
+                        <span>Pengaturan</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Kontainer Peta -->
+        <div class="map-wrapper">
+            <!-- Panel Pencarian dan Transportasi -->
+            <div class="transport-search-panel">
+                <div class="transport-modes">
+                    <button class="transport-mode active" data-mode="car">
+                        <i class="fas fa-car"></i>
+                    </button>
+                    <button class="transport-mode" data-mode="motorcycle">
+                        <i class="fas fa-motorcycle"></i>
+                    </button>
+                    <button class="transport-mode" data-mode="bike">
+                        <i class="fas fa-bicycle"></i>
+                    </button>
+                    <button class="transport-mode" data-mode="bus">
+                        <i class="fas fa-bus"></i>
+                    </button>
+                    <button class="transport-mode" data-mode="walk">
+                        <i class="fas fa-walking"></i>
+                    </button>
+                </div>
+                <div class="search-locations">
+                    <div class="location-input-group">
+                        <i class="fas fa-location-dot"></i>
+                        <input type="text" id="fromLocation" class="location-input" placeholder="Lokasi Anda" value="Lokasi Anda">
+                    </div>
+                    <div class="location-input-group">
+                        <i class="fas fa-flag-checkered"></i>
+                        <input type="text" id="toLocation" class="location-input" placeholder="Pilih tujuan, atau klik peta...">
+                        <button id="directionSearchBtn" class="direction-search-btn">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="map" class="map-container"></div>
+            
+            <!-- Tombol Lokasi Saat Ini -->
+            <button id="currentLocationBtn" class="current-location-btn">
+                <i class="fas fa-location-crosshairs"></i>
+            </button>
+            
+            <!-- Pemilih Tipe Peta -->
+            <div class="map-type-selector">
+                <button class="map-type-btn active" data-type="default">
+                    <i class="fas fa-map"></i>
+                    <span>Default</span>
+                </button>
+                <button class="map-type-btn" data-type="satellite">
+                    <i class="fas fa-satellite"></i>
+                    <span>Satelit</span>
+                </button>
+                <button class="map-type-btn" data-type="terrain">
+                    <i class="fas fa-mountain"></i>
+                    <span>Terrain</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Panel Petunjuk Arah -->
+        <div id="directionsPanel" class="directions-panel hidden">
+            <div class="directions-header">
+                <div class="directions-summary">
+                    <h3 id="routeSummary">Rute ke Tujuan</h3>
+                    <div class="route-info">
+                        <span id="routeDistance">0 km</span>
+                        <span id="routeTime">0 menit</span>
+                    </div>
+                </div>
+                <button id="closeDirectionsBtn" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="directions-content">
+                <div class="transport-options">
+                    <div class="transport-option active" data-transport="car">
+                        <i class="fas fa-car"></i>
+                        <div class="transport-info">
+                            <span class="transport-name">Mobil</span>
+                            <span class="transport-time" id="carTime">-- menit</span>
+                        </div>
+                    </div>
+                    <div class="transport-option" data-transport="motorcycle">
+                        <i class="fas fa-motorcycle"></i>
+                        <div class="transport-info">
+                            <span class="transport-name">Motor</span>
+                            <span class="transport-time" id="motorcycleTime">-- menit</span>
+                        </div>
+                    </div>
+                    <div class="transport-option" data-transport="bike">
+                        <i class="fas fa-bicycle"></i>
+                        <div class="transport-info">
+                            <span class="transport-name">Sepeda</span>
+                            <span class="transport-time" id="bikeTime">-- menit</span>
+                        </div>
+                    </div>
+                    <div class="transport-option" data-transport="walk">
+                        <i class="fas fa-walking"></i>
+                        <div class="transport-info">
+                            <span class="transport-name">Jalan Kaki</span>
+                            <span class="transport-time" id="walkTime">-- menit</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="directions-steps" id="directionsSteps">
+                    <!-- Langkah-langkah petunjuk arah akan dimuat di sini -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Panel Informasi Lokasi -->
+        <div id="locationInfo" class="location-info hidden">
+            <div class="info-header">
+                <h2 id="locationName" class="location-name">Nama Lokasi</h2>
+                <button id="closeInfoBtn" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="info-content">
+                <div class="info-item">
+                    <i class="fas fa-map-pin"></i>
+                    <div>
+                        <p id="address" class="info-value">Alamat Lengkap</p>
+                        <p class="info-label">Alamat</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-globe"></i>
+                    <div>
+                        <p id="coordinates" class="info-value">--°, --°</p>
+                        <p class="info-label">Koordinat</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-compass"></i>
+                    <div>
+                        <p id="country" class="info-value">Negara</p>
+                        <p class="info-label">Negara</p>
+                    </div>
+                </div>
+            </div>
+            <div class="info-actions">
+                <button id="directionsBtn" class="action-btn">
+                    <i class="fas fa-directions"></i> Petunjuk Arah
+                </button>
+                <button id="shareBtn" class="action-btn">
+                    <i class="fas fa-share-alt"></i> Bagikan
+                </button>
+            </div>
+        </div>
+        
+        <!-- Modal untuk Menu Items -->
+        <div id="menuModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Judul Modal</h2>
+                    <button id="closeModalBtn" class="close-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Konten modal akan dimuat di sini -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pesan Error (awalnya tersembunyi) -->
+        <div id="errorMessage" class="error-message hidden">
+            <p>Lokasi tidak ditemukan. Silakan coba lagi.</p>
+        </div>
+        
+        <!-- Pesan Loading (awalnya tersembunyi) -->
+        <div id="loadingMessage" class="loading-message hidden">
+            <div class="spinner"></div>
+            <p>Mencari lokasi...</p>
+        </div>
+    </div>
+    
+    <!-- Memuat Leaflet JS untuk peta -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Menghubungkan ke file JavaScript eksternal -->
+    <script src="script.js"></script>
+</body>
+</html>
